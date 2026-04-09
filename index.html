@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cobobio キャプション生成ツール</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #FAFAF8; --bg2: #F4F2EF; --bg3: #EDEAE6;
+      --text: #1C1C1C; --text2: #666660; --text3: #999994;
+      --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+      --radius-md: 8px; --radius-lg: 12px;
+      --accent: #C8785A; --accent-bg: #FDF2EE; --accent-text: #9B4F35; --accent-border: #E8A890;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1E1E1C; --bg2: #2A2A28; --bg3: #333330;
+        --text: #F0EDE8; --text2: #A8A8A0; --text3: #666660;
+        --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+        --accent-bg: #3A1F15; --accent-text: #F0A080; --accent-border: #9B4F35;
+      }
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; padding: 1.5rem 1rem; }
+    .app { max-width: 680px; margin: 0 auto; }
+    .logo { font-size: 24px; font-weight: 600; color: var(--text); letter-spacing: -0.5px; }
+    .logo span { font-weight: 400; color: var(--text2); }
+    .tagline { font-size: 13px; color: var(--text2); margin-top: 4px; margin-bottom: 1.5rem; }
+    .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+    .section-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 0.75rem; }
+    .divider { height: 0.5px; background: var(--border); margin: 1rem 0; }
+    label { display: block; font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
+    .field { margin-bottom: 1rem; }
+    .field:last-child { margin-bottom: 0; }
+    input[type="password"], input[type="text"] { width: 100%; font-size: 14px; font-family: inherit; color: var(--text); background: var(--bg2); border: 0.5px solid var(--border2); border-radius: var(--radius-md); padding: 10px 12px; height: 40px; }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(200,120,90,0.15); }
+    input::placeholder { color: var(--text3); }
+    .api-row { display: flex; gap: 8px; align-items: flex-start; }
+    .api-row input { flex: 1; }
+    .save-btn { padding: 0 16px; height: 40px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); background: var(--bg2); font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; font-family: inherit; white-space: nowrap; }
+    .save-btn:hover { background: var(--bg3); }
+    .save-btn.saved { border-color: #4a9e6f; color: #4a9e6f; }
+    .api-hint { font-size: 11px; color: var(--text3); margin-top: 5px; line-height: 1.5; }
+    .api-status { font-size: 12px; margin-top: 6px; }
+    .api-status.ok { color: #4a9e6f; }
+    .api-status.none { color: var(--text3); }
+    .type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .type-btn { padding: 10px 8px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); background: var(--bg2); font-size: 12px; font-weight: 600; color: var(--text2); cursor: pointer; text-align: center; line-height: 1.4; font-family: inherit; transition: all 0.15s; }
+    .type-btn:hover { background: var(--bg3); color: var(--text); }
+    .type-btn.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-text); border-width: 1.5px; }
+    .type-sub { font-size: 11px; opacity: 0.7; margin-top: 2px; font-weight: 400; }
+    .tone-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tone-chip { padding: 8px 10px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); font-size: 12px; color: var(--text2); cursor: pointer; background: var(--bg2); text-align: center; font-family: inherit; font-weight: 500; transition: all 0.15s; }
+    .tone-chip:hover { background: var(--bg3); color: var(--text); }
+    .tone-chip.active { border-color: var(--accent); color: var(--accent-text); background: var(--accent-bg); }
+    textarea { width: 100%; font-size: 14px; font-family: inherit; color: var(--text); background: var(--bg2); border: 0.5px solid var(--border2); border-radius: var(--radius-md); padding: 10px 12px; resize: vertical; line-height: 1.6; }
+    textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(200,120,90,0.15); }
+    textarea::placeholder { color: var(--text3); }
+    .hint { font-size: 11px; color: var(--text3); margin-top: 5px; line-height: 1.5; }
+    .sheet-hint { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-top: 8px; }
+    .sheet-hint-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .sheet-hint-body { font-size: 12px; color: var(--text2); line-height: 1.8; }
+    .col-tag { display: inline-block; background: var(--accent-bg); color: var(--accent-text); border-radius: 3px; padding: 1px 6px; font-size: 11px; font-weight: 600; margin: 1px; }
+    .warning-bar { background: #FEF9ED; border: 0.5px solid #E8C97A; border-radius: var(--radius-md); padding: 10px 12px; font-size: 12px; color: #7A5E1A; margin-bottom: 1rem; line-height: 1.5; }
+    @media (prefers-color-scheme: dark) { .warning-bar { background: #2C2210; color: #D4A84B; border-color: #8A6B20; } }
+    .generate-btn { width: 100%; padding: 14px; background: #1C1C1C; color: #FFFFFF; border: none; border-radius: var(--radius-md); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; transition: opacity 0.15s; }
+    .generate-btn:hover { opacity: 0.85; }
+    .generate-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    @media (prefers-color-scheme: dark) { .generate-btn { background: #F5F0EB; color: #1C1C1C; } }
+    .result-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-top: 1rem; display: none; }
+    .result-card.visible { display: block; }
+    .result-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .result-title { font-size: 13px; font-weight: 600; color: var(--text2); }
+    .result-badge { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: var(--accent-bg); color: var(--accent-text); border: 0.5px solid var(--accent-border); }
+    .caption-text { font-size: 14px; line-height: 1.9; color: var(--text); white-space: pre-wrap; word-break: break-word; min-height: 40px; }
+    .action-row { display: flex; gap: 8px; margin-top: 1rem; }
+    .action-btn { flex: 1; padding: 10px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); background: var(--bg2); font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    .action-btn:hover { background: var(--bg3); }
+    .action-btn.copied { border-color: #4a9e6f; color: #4a9e6f; }
+    .dots { display: inline-flex; gap: 4px; align-items: center; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.4; animation: pulse 1.2s ease-in-out infinite; }
+    .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+    @keyframes pulse{0%,80%,100%{opacity:.2}40%{opacity:.9}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="logo">Cobo<span>bio</span></div>
+  <div class="tagline">インスタグラム キャプション自動生成ツール</div>
+  <div class="warning-bar">薬機法ガイドライン適用済み。断定的効能・医薬品的表現は自動回避します。生成後は必ず内容を確認してから投稿してください。</div>
+  <div class="card">
+    <div class="section-title">Gemini APIキー設定</div>
+    <div class="field">
+      <label>APIキー（初回のみ入力・このブラウザに記憶されます）</label>
+      <div class="api-row">
+        <input type="password" id="apiKeyInput" placeholder="AIzaSyxxxxxxxxxxxxxxxxxx">
+        <button class="save-btn" id="saveBtn" onclick="saveApiKey()">保存する</button>
+      </div>
+      <div class="api-hint">入力したキーはこのブラウザにのみ保存されます。他の人には見えません。</div>
+      <div class="api-status none" id="apiStatus">APIキーが未設定です</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title">投稿タイプ</div>
+    <div class="type-grid">
+      <button class="type-btn active" onclick="selectType(this,'brand')">ブランド世界観<div class="type-sub">想い・姿勢を伝える</div></button>
+      <button class="type-btn" onclick="selectType(this,'gut')">腸活の気づき<div class="type-sub">共感・気づきを届ける</div></button>
+      <button class="type-btn" onclick="selectType(this,'yeast')">酵母の知識<div class="type-sub">発酵・酵母を学ぶ</div></button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="field">
+      <label>写真・シーンのイメージ（任意）</label>
+      <textarea id="sceneInput" style="min-height:64px;" placeholder="例：朝の光が差し込む白いテーブルにCobobioのボトルが置かれている"></textarea>
+    </div>
+    <div class="field">
+      <label>伝えたいテーマ・キーワード（任意）</label>
+      <textarea id="themeInput" style="min-height:52px;" placeholder="例：忙しくても続けられる、発酵の力、腸から整える"></textarea>
+    </div>
+    <div class="divider"></div>
+    <div class="field">
+      <label>文章のトーン</label>
+      <div class="tone-grid">
+        <button class="tone-chip active" onclick="selectTone(this,'gentle')">やさしく・丁寧に</button>
+        <button class="tone-chip" onclick="selectTone(this,'casual')">親しみやすく</button>
+        <button class="tone-chip" onclick="selectTone(this,'mindful')">マインドフルに</button>
+        <button class="tone-chip" onclick="selectTone(this,'knowledge')">知識・学びを重視</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="field">
+      <label>過去の投稿テーマ・キーワード（重複回避用）</label>
+      <textarea id="pastInput" style="min-height:90px;" placeholder="例：&#10;・朝のルーティン、続けやすい習慣&#10;・酵母と酵素の違い&#10;・腸は第二の脳&#10;（Googleスプレッドシートの「テーマ」列からコピペ）"></textarea>
+      <div class="hint">入力した内容と被らないテーマで生成します。投稿後はスプレッドシートに記録しておきましょう。</div>
+    </div>
+    <div class="sheet-hint">
+      <div class="sheet-hint-title">Googleスプレッドシート 推奨カラム構成</div>
+      <div class="sheet-hint-body">
+        <span class="col-tag">No.</span><span class="col-tag">投稿日</span><span class="col-tag">担当者</span><span class="col-tag">投稿タイプ</span><span class="col-tag">テーマ・キーワード</span><span class="col-tag">キャプション</span><span class="col-tag">承認者</span><br>「テーマ・キーワード」列をコピーして上の欄に貼り付けてください。
+      </div>
+    </div>
+  </div>
+  <button class="generate-btn" id="genBtn" onclick="generate()">キャプションを生成する</button>
+  <div class="result-card" id="resultCard">
+    <div class="result-header">
+      <div class="result-title">生成されたキャプション</div>
+      <div class="result-badge" id="typeBadge">ブランド世界観</div>
+    </div>
+    <div class="caption-text" id="captionOutput"></div>
+    <div class="action-row">
+      <button class="action-btn" id="copyBtn" onclick="copyCaption()">コピーする</button>
+      <button class="action-btn" onclick="generate()">もう一度生成</button>
+    </div>
+  </div>
+</div>
+<script>
+const API_URL='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+let selectedType='brand',selectedTone='gentle',isGenerating=false;
+const typeLabels={brand:'ブランド世界観',gut:'腸活の気づき',yeast:'酵母の知識'};
+function loadApiKey(){const key=localStorage.getItem('cobobio_gemini_key')||'';if(key){document.getElementById('apiKeyInput').value=key;document.getElementById('apiStatus').textContent='APIキーが設定済みです';document.getElementById('apiStatus').className='api-status ok';}}
+function saveApiKey(){const key=document.getElementById('apiKeyInput').value.trim();if(!key){alert('APIキーを入力してください');return;}localStorage.setItem('cobobio_gemini_key',key);const btn=document.getElementById('saveBtn');btn.textContent='保存しました';btn.classList.add('saved');document.getElementById('apiStatus').textContent='APIキーが設定済みです';document.getElementById('apiStatus').className='api-status ok';setTimeout(()=>{btn.textContent='保存する';btn.classList.remove('saved');},2000);}
+function getApiKey(){return localStorage.getItem('cobobio_gemini_key')||document.getElementById('apiKeyInput').value.trim();}
+function selectType(el,t){document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');selectedType=t;}
+function selectTone(el,t){document.querySelectorAll('.tone-chip').forEach(b=>b.classList.remove('active'));el.classList.add('active');selectedTone=t;}
+function buildPrompt(){const scene=document.getElementById('sceneInput').value.trim();const theme=document.getElementById('themeInput').value.trim();const past=document.getElementById('pastInput').value.trim();const typeGuide={brand:'ブランド世界観投稿：Cobobioの想い・価値観・世界観を伝える。「腸を育てる文化」「自然体のセルフケア」の雰囲気を。情景描写から入ると自然。',gut:'腸活の気づき投稿：読者の「あるある」「気づき」から始める。発酵食品・腸内環境・生活習慣の気づきを分かりやすく。最後にCobobioを自然に添える程度でOK。',yeast:'酵母の知識投稿：酵母・発酵の豆知識を親しみやすく解説。難しい専門用語は使わず身近な例で。最後にCobobioへ自然につなげる。'};const toneGuide={gentle:'やさしく丁寧。「〜ませんか」「〜かもしれません」等の柔らかい語尾。',casual:'親しみやすく。話しかけるような文体。ブランドの落ち着いた雰囲気は維持。',mindful:'マインドフルに。内省的・哲学的な雰囲気。自分と体と向き合う時間を大切に。',knowledge:'知識・学びを重視。問い→解説→Cobobioの流れ。読んで学びになる構成。'};return `あなたはCobobio（コーボビオ）インスタグラム担当です。\n\n【商品情報】\n- 酵母ドリンク（600ml）、天然酵母・食物繊維・オリゴ糖配合\n- 伊豆天城山産野生天然酵母と国産果実（りんご・ぶどう・みかん・梅）使用\n- 食品添加物不使用\n- ブランドコンセプト：「腸を育む、次世代セルフケア」\n\n【ターゲット】30〜40代女性。忙しいが健康・美容に関心あり。丁寧な暮らし志向。\n\n【投稿タイプ】${typeGuide[selectedType]}\n\n【文章トーン】${toneGuide[selectedTone]}\n\n【薬機法 絶対厳守】以下は一切使用禁止：\n- 「痩せる」「脂肪を燃やす」「治る」「治療」「改善する」「解消する」\n- 「腸を治す」「便秘を治す」「免疫力が上がる」「血糖値を下げる」\n- 「No.1」「最も効果的」などの根拠のない比較・最上級\n- 体験談の一般化\n使える表現：「〜を取り入れてみませんか」「〜かもしれません」「〜といわれています」\n\n${past?`【過去投稿テーマ（必ずこれらと異なる内容にすること）】\n${past}\n`:''}【キャプション構成】\n① つかみ（1〜2行の問いかけや情景描写）\n② 共感・知識・ストーリー（5〜10行）\n③ Cobobioへの自然なつながり（1〜3行）\n④ ハッシュタグ（11〜13個）\n  必須：#腸活 #腸育 #発酵 #発酵生活 #腸内環境 #ナチュラルライフ #Cobobio\n  タイプ別に4〜5個追加\n\n${scene?`【写真・シーン】${scene}\n`:''}${theme?`【テーマ・キーワード】${theme}\n`:''}\n【出力】キャプション本文のみ。説明・前置き不要。実際の改行を使用。250〜350字（ハッシュタグ除く）。`;}
+async function generate(){if(isGenerating)return;const apiKey=getApiKey();if(!apiKey){alert('APIキーを入力して「保存する」を押してください');return;}isGenerating=true;const btn=document.getElementById('genBtn');const resultCard=document.getElementById('resultCard');const output=document.getElementById('captionOutput');document.getElementById('typeBadge').textContent=typeLabels[selectedType];btn.disabled=true;btn.innerHTML='<span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>';resultCard.classList.add('visible');output.innerHTML='<span style="opacity:0.4">生成中...</span>';try{const res=await fetch(`${API_URL}?key=${apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:buildPrompt()}]}],generationConfig:{maxOutputTokens:1000,temperature:0.8}})});const data=await res.json();if(data.error){output.textContent='エラー：'+data.error.message+'\n\nAPIキーを確認してください。';}else{const text=data.candidates?.[0]?.content?.parts?.[0]?.text||'';output.textContent=text.trim();resultCard.scrollIntoView({behavior:'smooth',block:'nearest'});}}catch(e){output.textContent='エラーが発生しました。ネットワーク接続とAPIキーを確認してください。';}btn.disabled=false;btn.textContent='キャプションを生成する';isGenerating=false;}
+async function copyCaption(){const text=document.getElementById('captionOutput').textContent;if(!text)return;try{await navigator.clipboard.writeText(text);const btn=document.getElementById('copyBtn');btn.textContent='コピーしました';btn.classList.add('copied');setTimeout(()=>{btn.textContent='コピーする';btn.classList.remove('copied');},2000);}catch(e){}}
+loadApiKey();
+</script>
+</body>
+</html>
